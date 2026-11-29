@@ -8,6 +8,7 @@ import androidx.glance.Button
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
@@ -28,9 +29,16 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+
+private val CONSEJOS = listOf(
+    "Limpia canaletas y desagües antes de la temporada de lluvias.",
+    "Ten lista una mochila de emergencia con agua y linterna.",
+    "Evita construir cerca de quebradas y cauces de ríos.",
+    "Guarda agua potable y hiérvela o clórala antes de beber.",
+    "Elimina el agua estancada para evitar criaderos de zancudos.",
+    "Conoce tu ruta de evacuación y tu punto de reunión seguro.",
+    "Infórmate solo en fuentes oficiales como SENAMHI e INDECI."
+)
 
 class AccesosWidget : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = AccesosWidgetContent()
@@ -38,16 +46,24 @@ class AccesosWidget : GlanceAppWidgetReceiver() {
 
 class AccesosWidgetContent : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val hora = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        val consejo = CONSEJOS.random()
+        val destino = context.packageManager
+            .getLaunchIntentForPackage("com.ecoresilia.app")
+            ?.component
+        val abrir: Action = if (destino != null) {
+            actionStartActivity(destino)
+        } else {
+            actionStartActivity<MainActivity>()
+        }
         provideContent {
             GlanceTheme {
-                Contenido(hora)
+                Contenido(consejo, abrir)
             }
         }
     }
 
     @Composable
-    private fun Contenido(hora: String) {
+    private fun Contenido(consejo: String, abrir: Action) {
         Column(
             modifier = GlanceModifier.fillMaxSize()
                 .background(GlanceTheme.colors.background)
@@ -57,42 +73,36 @@ class AccesosWidgetContent : GlanceAppWidget() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Accesos rápidos",
+                text = "AMPARA · Prevención El Niño",
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = 15.sp,
                     color = GlanceTheme.colors.onBackground
                 )
             )
-            Spacer(modifier = GlanceModifier.height(4.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
             Text(
-                text = "Última actualización: $hora",
+                text = consejo,
                 style = TextStyle(
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = GlanceTheme.colors.onBackground
                 )
             )
             Spacer(modifier = GlanceModifier.height(8.dp))
             Row(horizontalAlignment = Alignment.CenterHorizontally) {
                 Button(
-                    text = "Inicio",
-                    onClick = actionStartActivity<MainActivity>()
+                    text = "Abrir AMPARA",
+                    onClick = abrir
                 )
                 Spacer(modifier = GlanceModifier.width(8.dp))
                 Button(
-                    text = "Segunda vista",
-                    onClick = actionStartActivity<SecondActivity>()
+                    text = "Otro consejo",
+                    onClick = actionRunCallback<RefreshAction>()
                 )
             }
-            Spacer(modifier = GlanceModifier.height(8.dp))
-            Button(
-                text = "Actualizar",
-                onClick = actionRunCallback<RefreshAction>()
-            )
         }
     }
 }
-
 class RefreshAction : ActionCallback {
     override suspend fun onAction(
         context: Context,
